@@ -277,6 +277,53 @@ namespace MisiatsVasylWeatherStation
             }
         }
 
+        public async Task<WeatherApiResponse?> GetWeatherForLocationAsync(LocationItem location, bool forceRefresh = false)
+        {
+            if (location == null) return null;
+
+            string cityName = location.Name;
+
+            if (!forceRefresh && _forecastCache.TryGetValue(cityName, out var cached))
+            {
+                if ((DateTime.Now - cached.RetrievedAt).TotalMinutes < 30)
+                {
+                    return cached;
+                }
+            }
+
+            try
+            {
+                string lat = location.Latitude.ToString(CultureInfo.InvariantCulture);
+                string lon = location.Longitude.ToString(CultureInfo.InvariantCulture);
+                string url = $"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}" +
+                             "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m" +
+                             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto";
+
+                using var response = await App.Http.GetAsync(url);
+                if (response.IsSuccessStatusCode)
+                {
+                    string text = await response.Content.ReadAsStringAsync();
+                    var weatherData = JsonSerializer.Deserialize<WeatherApiResponse>(text);
+                    if (weatherData != null)
+                    {
+                        weatherData.RetrievedAt = DateTime.Now;
+                        _forecastCache[cityName] = weatherData;
+                        await SaveCacheAsync();
+                        return weatherData;
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback to cached forecast below
+            }
+
+            if (_forecastCache.TryGetValue(cityName, out var fallback))
+                return fallback;
+
+            return null;
+        }
+
         private void ApplyData(WeatherApiResponse data)
         {
             if (data.current != null)

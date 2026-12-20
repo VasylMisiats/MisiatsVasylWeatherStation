@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MisiatsVasylWeatherStation"
+             x:Class="MisiatsVasylWeatherStation.ComparePage"
+             x:DataType="local:WeatherViewModel"
+             Title="Compare Cities">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <Label Text="Compare Two Locations"
+                   FontSize="22"
+                   FontAttributes="Bold" />
+
+            <!-- City Selection -->
+            <Border Padding="15"
+                    Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="City 1" FontAttributes="Bold" FontSize="13" />
+                            <Picker x:Name="City1Picker"
+                                    Title="Select City 1"
+                                    ItemsSource="{Binding Locations}"
+                                    ItemDisplayBinding="{Binding Name}"
+                                    SelectedIndexChanged="CityPicker_SelectedIndexChanged" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="City 2" FontAttributes="Bold" FontSize="13" />
+                            <Picker x:Name="City2Picker"
+                                    Title="Select City 2"
+                                    ItemsSource="{Binding Locations}"
+                                    ItemDisplayBinding="{Binding Name}"
+                                    SelectedIndexChanged="CityPicker_SelectedIndexChanged" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <Button Text="Refresh Comparison"
+                            Clicked="CompareButton_Clicked" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="False"
+                               IsVisible="False"
+                               HorizontalOptions="Center" />
+
+            <Label x:Name="StatusLabel"
+                   TextColor="OrangeRed"
+                   IsVisible="False"
+                   HorizontalTextAlignment="Center" />
+
+            <!-- Comparison Summary -->
+            <Border x:Name="SummaryBorder"
+                    Padding="15"
+                    IsVisible="False"
+                    Stroke="{AppThemeBinding Light=#512BD4, Dark=#AC99EA}"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Comparison Summary"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+                    <Label x:Name="SummaryLabel"
+                           FontSize="14" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Responsive Side-by-Side Cards -->
+            <Grid x:Name="CompareGrid" ColumnSpacing="15" RowSpacing="15">
+
+                <!-- City 1 Card -->
+                <Border x:Name="Card1"
+                        Padding="18"
+                        Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                        StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label x:Name="City1NameLabel"
+                               Text="--"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Image x:Name="City1Icon"
+                               HeightRequest="64"
+                               WidthRequest="64"
+                               HorizontalOptions="Center" />
+                        <Label x:Name="City1TempLabel"
+                               Text="--"
+                               FontSize="32"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City1ConditionLabel"
+                               Text="--"
+                               FontSize="15"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City1FeelsLikeLabel"
+                               Text="Feels like: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City1WindLabel"
+                               Text="Wind: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City1HumidityLabel"
+                               Text="Humidity: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City1RainLabel"
+                               Text="Rain chance today: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- City 2 Card -->
+                <Border x:Name="Card2"
+                        Padding="18"
+                        Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                        StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label x:Name="City2NameLabel"
+                               Text="--"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Image x:Name="City2Icon"
+                               HeightRequest="64"
+                               WidthRequest="64"
+                               HorizontalOptions="Center" />
+                        <Label x:Name="City2TempLabel"
+                               Text="--"
+                               FontSize="32"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City2ConditionLabel"
+                               Text="--"
+                               FontSize="15"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City2FeelsLikeLabel"
+                               Text="Feels like: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City2WindLabel"
+                               Text="Wind: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City2HumidityLabel"
+                               Text="Humidity: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                        <Label x:Name="City2RainLabel"
+                               Text="Rain chance today: --"
+                               FontSize="13"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+            </Grid>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
