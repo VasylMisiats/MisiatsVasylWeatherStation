@@ -4,55 +4,42 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 
-namespace WeatherStation
+namespace MisiatsVasylWeatherStation
 {
-    // ViewModel for managing locations and downloading/caching weather data
     public class WeatherViewModel : INotifyPropertyChanged
     {
         private ObservableCollection<LocationItem> _locations = new();
         private ObservableCollection<DailyForecastItem> _dailyForecasts = new();
-        private LocationItem _selectedLocation;
+        
+
+        private LocationItem? _selectedLocation;
         private bool _isLoading = false;
         private string _errorMessage = "";
-
         private string _currentTempDisplay = "--";
         private string _feelsLikeDisplay = "--";
         private string _windDisplay = "--";
         private string _humidityDisplay = "--";
-        private string _conditionDisplay = "";
+        private string _conditionDisplay = "Select a city";
         private string _conditionIcon = "cloudy.png";
         private string _lastUpdatedDisplay = "";
 
-        // Stores cached forecasts by city name
         private Dictionary<string, WeatherApiResponse> _forecastCache = new();
 
         public ObservableCollection<LocationItem> Locations
         {
             get => _locations;
-            set
-            {
-                if (_locations != value)
-                {
-                    _locations = value;
-                    OnPropertyChanged();
-                }
-            }
+            set { _locations = value; OnPropertyChanged(); }
         }
 
         public ObservableCollection<DailyForecastItem> DailyForecasts
         {
             get => _dailyForecasts;
-            set
-            {
-                if (_dailyForecasts != value)
-                {
-                    _dailyForecasts = value;
-                    OnPropertyChanged();
-                }
-            }
+            set { _dailyForecasts = value; OnPropertyChanged(); }
         }
 
-        public LocationItem SelectedLocation
+      
+
+        public LocationItem? SelectedLocation
         {
             get => _selectedLocation;
             set
@@ -62,104 +49,142 @@ namespace WeatherStation
                     _selectedLocation = value;
                     Preferences.Default.Set("LastSelectedCity", value.Name);
                     OnPropertyChanged();
-                    _ = DownloadWeatherAsync(false);
+                    _ = DownloadWeatherForSelectedAsync(false);
                 }
+            }
+        }
+
+        public bool UseFahrenheit
+        {
+            get => Preferences.Default.Get("UseFahrenheit", false);
+            set
+            {
+                Preferences.Default.Set("UseFahrenheit", value);
+                OnPropertyChanged();
+                RefreshFormattedValues();
+            }
+        }
+
+        public string WindUnit
+        {
+            get => Preferences.Default.Get("WindUnit", "km/h");
+            set
+            {
+                Preferences.Default.Set("WindUnit", value);
+                OnPropertyChanged();
+                RefreshFormattedValues();
+            }
+        }
+
+        public bool IsDarkMode
+        {
+            get => Preferences.Default.Get("IsDarkMode", false);
+            set
+            {
+                Preferences.Default.Set("IsDarkMode", value);
+                if (Application.Current != null)
+                    Application.Current.UserAppTheme = value ? AppTheme.Dark : AppTheme.Light;
+                OnPropertyChanged();
             }
         }
 
         public bool IsLoading
         {
             get => _isLoading;
-            set { if (_isLoading != value) { _isLoading = value; OnPropertyChanged(); } }
+            set { _isLoading = value; OnPropertyChanged(); }
         }
 
         public string ErrorMessage
         {
             get => _errorMessage;
-            set { if (_errorMessage != value) { _errorMessage = value; OnPropertyChanged(); } }
+            set { _errorMessage = value; OnPropertyChanged(); }
         }
 
         public string CurrentTempDisplay
         {
             get => _currentTempDisplay;
-            set { if (_currentTempDisplay != value) { _currentTempDisplay = value; OnPropertyChanged(); } }
+            set { _currentTempDisplay = value; OnPropertyChanged(); }
         }
 
         public string FeelsLikeDisplay
         {
             get => _feelsLikeDisplay;
-            set { if (_feelsLikeDisplay != value) { _feelsLikeDisplay = value; OnPropertyChanged(); } }
+            set { _feelsLikeDisplay = value; OnPropertyChanged(); }
         }
 
         public string WindDisplay
         {
             get => _windDisplay;
-            set { if (_windDisplay != value) { _windDisplay = value; OnPropertyChanged(); } }
+            set { _windDisplay = value; OnPropertyChanged(); }
         }
 
         public string HumidityDisplay
         {
             get => _humidityDisplay;
-            set { if (_humidityDisplay != value) { _humidityDisplay = value; OnPropertyChanged(); } }
+            set { _humidityDisplay = value; OnPropertyChanged(); }
         }
 
         public string ConditionDisplay
         {
             get => _conditionDisplay;
-            set { if (_conditionDisplay != value) { _conditionDisplay = value; OnPropertyChanged(); } }
+            set { _conditionDisplay = value; OnPropertyChanged(); }
         }
 
         public string ConditionIcon
         {
             get => _conditionIcon;
-            set { if (_conditionIcon != value) { _conditionIcon = value; OnPropertyChanged(); } }
+            set { _conditionIcon = value; OnPropertyChanged(); }
         }
 
         public string LastUpdatedDisplay
         {
             get => _lastUpdatedDisplay;
-            set { if (_lastUpdatedDisplay != value) { _lastUpdatedDisplay = value; OnPropertyChanged(); } }
+            set { _lastUpdatedDisplay = value; OnPropertyChanged(); }
         }
 
         public bool IsLoaded { get; private set; } = false;
 
-        // Loads saved locations and cached forecasts from JSON files on startup
-        public async Task LoadSavedDataAsync()
+        private List<LocationItem> _allLocations = new();
+
+        public async Task LoadDataAsync()
         {
+            if (IsLoaded) return;
+
             try
             {
-                string locFile = Path.Combine(FileSystem.Current.AppDataDirectory, "locations.json");
-                if (File.Exists(locFile))
+                string path = Path.Combine(FileSystem.Current.AppDataDirectory, "locations.json");
+                if (File.Exists(path))
                 {
-                    string text = await File.ReadAllTextAsync(locFile);
-                    Locations = JsonSerializer.Deserialize<ObservableCollection<LocationItem>>(text);
+                    string json = await File.ReadAllTextAsync(path);
+                    _allLocations = JsonSerializer.Deserialize<List<LocationItem>>(json) ?? GetDefaultLocations();
                 }
                 else
                 {
-                    Locations = GetDefaultLocations();
+                    _allLocations = GetDefaultLocations();
                 }
 
-                string cacheFile = Path.Combine(FileSystem.Current.AppDataDirectory, "weather_cache.json");
-                if (File.Exists(cacheFile))
+                string cachePath = Path.Combine(FileSystem.Current.AppDataDirectory, "weather_cache.json");
+                if (File.Exists(cachePath))
                 {
-                    string cacheText = await File.ReadAllTextAsync(cacheFile);
-                    _forecastCache = JsonSerializer.Deserialize<Dictionary<string, WeatherApiResponse>>(cacheText) ?? new();
+                    string cacheJson = await File.ReadAllTextAsync(cachePath);
+                    _forecastCache = JsonSerializer.Deserialize<Dictionary<string, WeatherApiResponse>>(cacheJson) ?? new();
                 }
             }
             catch
             {
-                // If saved JSON is damaged, fall back to defaults without crashing
-                Locations = GetDefaultLocations();
+                _allLocations = GetDefaultLocations();
                 _forecastCache = new();
             }
 
+            Locations = new ObservableCollection<LocationItem>(_allLocations);
+
             string lastCity = Preferences.Default.Get("LastSelectedCity", "Dublin");
-            SelectedLocation = Locations.FirstOrDefault(l => l.Name == lastCity) ?? Locations[0];
+            SelectedLocation = Locations.FirstOrDefault(l => l.Name == lastCity) ?? Locations.FirstOrDefault();
+
             IsLoaded = true;
         }
 
-        // Downloads weather from Open-Meteo or uses cache if retrieved within the last 30 minutes
-        public async Task DownloadWeatherAsync(bool forceRefresh)
+        public async Task DownloadWeatherForSelectedAsync(bool forceRefresh)
         {
             if (SelectedLocation == null) return;
 
@@ -168,14 +193,15 @@ namespace WeatherStation
 
             try
             {
-                string city = SelectedLocation.Name;
+                string cityName = SelectedLocation.Name;
 
-                if (!forceRefresh && _forecastCache.ContainsKey(city))
+                // Проверяем кэш (если прошло меньше 30 минут и не принудительное обновление)
+                if (!forceRefresh && _forecastCache.TryGetValue(cityName, out var cached))
                 {
-                    WeatherApiResponse cached = _forecastCache[city];
                     if ((DateTime.Now - cached.RetrievedAt).TotalMinutes < 30)
                     {
-                        UpdateDisplay(cached);
+                        ApplyData(cached);
+                        IsLoading = false;
                         return;
                     }
                 }
@@ -190,27 +216,39 @@ namespace WeatherStation
                 if (response.IsSuccessStatusCode)
                 {
                     string text = await response.Content.ReadAsStringAsync();
-                    var data = JsonSerializer.Deserialize<WeatherApiResponse>(text);
-                    if (data != null)
+                    var weatherData = JsonSerializer.Deserialize<WeatherApiResponse>(text);
+                    if (weatherData != null)
                     {
-                        data.RetrievedAt = DateTime.Now;
-                        _forecastCache[city] = data;
+                        weatherData.RetrievedAt = DateTime.Now;
+                        _forecastCache[cityName] = weatherData;
                         await SaveCacheAsync();
-                        UpdateDisplay(data);
+                        ApplyData(weatherData);
+                    }
+                }
+                else
+                {
+                    // Если ошибка сети, пробуем взять из кэша
+                    if (_forecastCache.TryGetValue(cityName, out var fallback))
+                    {
+                        ApplyData(fallback);
+                        ErrorMessage = "Offline mode: showing cached forecast.";
+                    }
+                    else
+                    {
+                        ErrorMessage = "Failed to load weather from API.";
                     }
                 }
             }
             catch (Exception ex)
             {
-                // Use cached data if the internet connection fails
-                if (_forecastCache.ContainsKey(SelectedLocation.Name))
+                if (_forecastCache.TryGetValue(SelectedLocation.Name, out var fallback))
                 {
-                    UpdateDisplay(_forecastCache[SelectedLocation.Name]);
-                    ErrorMessage = "Offline: using cached forecast.";
+                    ApplyData(fallback);
+                    ErrorMessage = "Offline: showing cached forecast.";
                 }
                 else
                 {
-                    ErrorMessage = ex.Message;
+                    ErrorMessage = "Error: " + ex.Message;
                 }
             }
             finally
@@ -219,69 +257,104 @@ namespace WeatherStation
             }
         }
 
-        private void UpdateDisplay(WeatherApiResponse data)
+        private void ApplyData(WeatherApiResponse data)
         {
             if (data.current != null)
             {
-                CurrentTempDisplay = $"{data.current.temperature_2m:F1} °C";
-                FeelsLikeDisplay = $"Feels like: {data.current.apparent_temperature:F1} °C";
-                WindDisplay = $"Wind: {data.current.wind_speed_10m:F1} km/h";
-                HumidityDisplay = $"Humidity: {data.current.relative_humidity_2m}%";
+                CurrentTempDisplay = FormatTemp(data.current.temperature_2m);
+                FeelsLikeDisplay = "Feels like: " + FormatTemp(data.current.apparent_temperature);
+                WindDisplay = "Wind: " + FormatWind(data.current.wind_speed_10m);
+                HumidityDisplay = "Humidity: " + data.current.relative_humidity_2m + "%";
                 ConditionDisplay = DailyForecastItem.GetDescription(data.current.weather_code);
                 ConditionIcon = DailyForecastItem.GetImageFile(data.current.weather_code);
             }
 
-            LastUpdatedDisplay = "Retrieved: " + data.RetrievedAt.ToString("dd/MM/yyyy HH:mm");
+            LastUpdatedDisplay = "Last updated: " + data.RetrievedAt.ToString("HH:mm");
 
-            var days = new ObservableCollection<DailyForecastItem>();
+            var list = new ObservableCollection<DailyForecastItem>();
             if (data.daily != null && data.daily.time != null)
             {
                 for (int i = 0; i < data.daily.time.Count; i++)
                 {
-                    days.Add(new DailyForecastItem
+                    string dateStr = data.daily.time[i];
+                    if (DateTime.TryParse(dateStr, out DateTime parsed))
+                        dateStr = parsed.ToString("ddd, dd MMM");
+
+                    double maxC = i < data.daily.temperature_2m_max.Count ? data.daily.temperature_2m_max[i] : 0;
+                    double minC = i < data.daily.temperature_2m_min.Count ? data.daily.temperature_2m_min[i] : 0;
+                    int code = i < data.daily.weather_code.Count ? data.daily.weather_code[i] : 0;
+                    int rain = i < data.daily.precipitation_probability_max.Count ? data.daily.precipitation_probability_max[i] : 0;
+
+                    list.Add(new DailyForecastItem
                     {
-                        DateText = data.daily.time[i],
-                        WeatherCode = data.daily.weather_code[i],
-                        TempDisplay = $"{data.daily.temperature_2m_max[i]:F1} °C / {data.daily.temperature_2m_min[i]:F1} °C",
-                        RainProbability = data.daily.precipitation_probability_max[i]
+                        DateText = dateStr,
+                        WeatherCode = code,
+                        RainProbability = rain,
+                        TempDisplay = FormatTemp(maxC) + " / " + FormatTemp(minC)
                     });
                 }
             }
-            DailyForecasts = days;
+            DailyForecasts = list;
+        }
+
+        public void RefreshFormattedValues()
+        {
+            if (SelectedLocation != null && _forecastCache.TryGetValue(SelectedLocation.Name, out var cached))
+            {
+                ApplyData(cached);
+            }
+        }
+
+        public string FormatTemp(double celsius)
+        {
+            if (UseFahrenheit)
+            {
+                double f = (celsius * 9.0 / 5.0) + 32.0;
+                return f.ToString("F1") + " °F";
+            }
+            return celsius.ToString("F1") + " °C";
+        }
+
+        public string FormatWind(double kmh)
+        {
+            if (WindUnit == "m/s")
+                return (kmh / 3.6).ToString("F1") + " m/s";
+            if (WindUnit == "mph")
+                return (kmh * 0.621371).ToString("F1") + " mph";
+            return kmh.ToString("F1") + " km/h";
         }
 
         public async Task SaveLocationsAsync()
         {
-            string locFile = Path.Combine(FileSystem.Current.AppDataDirectory, "locations.json");
-            string json = JsonSerializer.Serialize(Locations);
-            await File.WriteAllTextAsync(locFile, json);
+            string path = Path.Combine(FileSystem.Current.AppDataDirectory, "locations.json");
+            string json = JsonSerializer.Serialize(_allLocations);
+            await File.WriteAllTextAsync(path, json);
         }
 
         private async Task SaveCacheAsync()
         {
-            string cacheFile = Path.Combine(FileSystem.Current.AppDataDirectory, "weather_cache.json");
+            string path = Path.Combine(FileSystem.Current.AppDataDirectory, "weather_cache.json");
             string json = JsonSerializer.Serialize(_forecastCache);
-            await File.WriteAllTextAsync(cacheFile, json);
+            await File.WriteAllTextAsync(path, json);
         }
 
-        private ObservableCollection<LocationItem> GetDefaultLocations()
+        private List<LocationItem> GetDefaultLocations()
         {
-            return new ObservableCollection<LocationItem>
+            return new List<LocationItem>
             {
-                new LocationItem { Name = "Dublin", Country = "Ireland", Latitude = 53.35, Longitude = -6.26, IsFavourite = true },
-                new LocationItem { Name = "Cork", Country = "Ireland", Latitude = 51.90, Longitude = -8.47, IsFavourite = false },
-                new LocationItem { Name = "Galway", Country = "Ireland", Latitude = 53.27, Longitude = -9.05, IsFavourite = true },
-                new LocationItem { Name = "London", Country = "UK", Latitude = 51.51, Longitude = -0.13, IsFavourite = false },
-                new LocationItem { Name = "Paris", Country = "France", Latitude = 48.85, Longitude = 2.35, IsFavourite = false },
-                new LocationItem { Name = "Tokyo", Country = "Japan", Latitude = 35.68, Longitude = 139.69, IsFavourite = false }
+                new() { Name = "Dublin", Country = "Ireland", Latitude = 53.35, Longitude = -6.26, IsFavourite = true },
+                new() { Name = "Cork", Country = "Ireland", Latitude = 51.90, Longitude = -8.47, IsFavourite = false },
+                new() { Name = "Galway", Country = "Ireland", Latitude = 53.27, Longitude = -9.05, IsFavourite = true },
+                new() { Name = "London", Country = "UK", Latitude = 51.51, Longitude = -0.13, IsFavourite = false },
+                new() { Name = "Paris", Country = "France", Latitude = 48.85, Longitude = 2.35, IsFavourite = false },
+                new() { Name = "Tokyo", Country = "Japan", Latitude = 35.68, Longitude = 139.69, IsFavourite = false }
             };
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        protected void OnPropertyChanged([CallerMemberName] string? name = null)
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }
     }
 }

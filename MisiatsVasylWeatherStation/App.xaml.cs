@@ -1,6 +1,6 @@
-﻿using MisiatsVasylWeatherStation;
+﻿using Microsoft.Extensions.DependencyInjection;
 
-namespace WeatherStation
+namespace MisiatsVasylWeatherStation
 {
     public partial class App : Application
     {

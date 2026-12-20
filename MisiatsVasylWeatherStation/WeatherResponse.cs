@@ -1,12 +1,14 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace WeatherStation
+namespace MisiatsVasylWeatherStation
 {
-    // Root classes Open-Meteo JSON structure
+    // Главный объект ответа от Open-Meteo API
     public class WeatherApiResponse
     {
         public CurrentWeather current { get; set; }
         public DailyUnits daily { get; set; }
+
+        // Время сохранения прогноза для кэширования
         public DateTime RetrievedAt { get; set; }
     }
 
@@ -29,7 +31,7 @@ namespace WeatherStation
         public List<int> precipitation_probability_max { get; set; } = new List<int>();
     }
 
-    // Represents one day in the forecast CollectionView
+    // Один день прогноза для отображения в CollectionView
     public class DailyForecastItem
     {
         public string DateText { get; set; }
@@ -44,8 +46,9 @@ namespace WeatherStation
         public string WeatherImage => GetImageFile(WeatherCode);
 
         [JsonIgnore]
-        public string RainDisplay => $"Rain: {RainProbability}%";
+        public string RainDisplay => $"Rain chance: {RainProbability}%";
 
+        // Перевод числового кода Open-Meteo в текст погоды
         public static string GetDescription(int code)
         {
             switch (code)
@@ -84,6 +87,7 @@ namespace WeatherStation
             }
         }
 
+        // Выбор картинки из Resources/Images по коду погоды
         public static string GetImageFile(int code)
         {
             switch (code)
