@@ -74,6 +74,12 @@
 	  <Compile Update="ComparePage.xaml.cs">
 	    <DependentUpon>ComparePage.xaml</DependentUpon>
 	  </Compile>
+	  <Compile Update="ActivitiesPage.xaml.cs">
+	    <DependentUpon>ActivitiesPage.xaml</DependentUpon>
+	  </Compile>
+	  <Compile Update="ActivityEditPage.xaml.cs">
+	    <DependentUpon>ActivityEditPage.xaml</DependentUpon>
+	  </Compile>
 	  <Compile Update="SettingsPage.xaml.cs">
 	    <DependentUpon>SettingsPage.xaml</DependentUpon>
 	  </Compile>
@@ -81,6 +87,12 @@
 
 	<ItemGroup>
 	  <MauiXaml Update="ComparePage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	  <MauiXaml Update="ActivitiesPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	  <MauiXaml Update="ActivityEditPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	  <MauiXaml Update="SettingsPage.xaml">

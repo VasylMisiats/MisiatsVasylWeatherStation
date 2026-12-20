@@ -79,6 +79,16 @@ namespace MisiatsVasylWeatherStation
             }
         }
 
+        private ObservableCollection<WeatherActivity> _activities = new();
+
+        public List<string> ActivityCategories { get; } = new() { "Outdoor", "Sport", "Travel", "Indoor" };
+
+        public ObservableCollection<WeatherActivity> Activities
+        {
+            get => _activities;
+            set { _activities = value; OnPropertyChanged(); }
+        }
+
         public string WindUnit
         {
             get => Preferences.Default.Get("WindUnit", "km/h");
@@ -200,6 +210,8 @@ namespace MisiatsVasylWeatherStation
             OnPropertyChanged(nameof(DefaultLocation));
 
             SelectedLocation = _defaultLocation;
+
+            await LoadActivitiesAsync();
 
             IsLoaded = true;
         }
@@ -433,6 +445,151 @@ namespace MisiatsVasylWeatherStation
                 new() { Name = "London", Country = "UK", Latitude = 51.51, Longitude = -0.13, IsFavourite = false },
                 new() { Name = "Paris", Country = "France", Latitude = 48.85, Longitude = 2.35, IsFavourite = false },
                 new() { Name = "Tokyo", Country = "Japan", Latitude = 35.68, Longitude = 139.69, IsFavourite = false }
+            };
+        }
+
+        public async Task LoadActivitiesAsync()
+        {
+            try
+            {
+                string path = Path.Combine(FileSystem.Current.AppDataDirectory, "activities.json");
+                if (File.Exists(path))
+                {
+                    string json = await File.ReadAllTextAsync(path);
+                    var list = JsonSerializer.Deserialize<List<WeatherActivity>>(json) ?? GetDefaultActivities();
+                    Activities = new ObservableCollection<WeatherActivity>(list.OrderBy(a => a.Date));
+                }
+                else
+                {
+                    Activities = new ObservableCollection<WeatherActivity>(GetDefaultActivities().OrderBy(a => a.Date));
+                    await SaveActivitiesAsync();
+                }
+            }
+            catch
+            {
+                Activities = new ObservableCollection<WeatherActivity>(GetDefaultActivities());
+            }
+        }
+
+        public async Task SaveActivitiesAsync()
+        {
+            string path = Path.Combine(FileSystem.Current.AppDataDirectory, "activities.json");
+            string json = JsonSerializer.Serialize(Activities.ToList());
+            await File.WriteAllTextAsync(path, json);
+        }
+
+        public async Task AddOrUpdateActivityAsync(WeatherActivity activity)
+        {
+            var existing = Activities.FirstOrDefault(a => a.Id == activity.Id);
+            if (existing != null)
+            {
+                existing.Title = activity.Title;
+                existing.CityName = activity.CityName;
+                existing.Date = activity.Date;
+                existing.Category = activity.Category;
+                existing.Notes = activity.Notes;
+            }
+            else
+            {
+                Activities.Add(activity);
+            }
+
+            var sorted = Activities.OrderBy(a => a.Date).ToList();
+            Activities = new ObservableCollection<WeatherActivity>(sorted);
+
+            await SaveActivitiesAsync();
+            await RefreshActivityForecastsAsync();
+        }
+
+        public async Task DeleteActivityAsync(string id)
+        {
+            var existing = Activities.FirstOrDefault(a => a.Id == id);
+            if (existing != null)
+            {
+                Activities.Remove(existing);
+                await SaveActivitiesAsync();
+            }
+        }
+
+        public async Task RefreshActivityForecastsAsync()
+        {
+            foreach (var activity in Activities)
+            {
+                var loc = Locations.FirstOrDefault(l => l.Name == activity.CityName);
+                if (loc == null)
+                {
+                    activity.ForecastSummary = "Location not found.";
+                    activity.WarningText = "";
+                    continue;
+                }
+
+                var data = await GetWeatherForLocationAsync(loc, false);
+                if (data?.daily?.time == null)
+                {
+                    activity.ForecastSummary = "Forecast currently unavailable.";
+                    activity.WarningText = "";
+                    continue;
+                }
+
+                string targetDate = activity.Date.ToString("yyyy-MM-dd");
+                int index = data.daily.time.IndexOf(targetDate);
+
+                if (index >= 0)
+                {
+                    double maxC = index < data.daily.temperature_2m_max.Count ? data.daily.temperature_2m_max[index] : 0;
+                    double minC = index < data.daily.temperature_2m_min.Count ? data.daily.temperature_2m_min[index] : 0;
+                    int code = index < data.daily.weather_code.Count ? data.daily.weather_code[index] : 0;
+                    int rain = index < data.daily.precipitation_probability_max.Count ? data.daily.precipitation_probability_max[index] : 0;
+
+                    string condition = DailyForecastItem.GetDescription(code);
+                    activity.ForecastIcon = DailyForecastItem.GetImageFile(code);
+                    activity.ForecastSummary = $"{FormatTemp(maxC)} / {FormatTemp(minC)} • {condition} • Rain: {rain}%";
+
+                    if (rain >= 50 || code >= 51)
+                    {
+                        activity.WarningText = "Rain alert: high chance of rain — bring waterproof gear or plan indoors.";
+                        activity.WarningColor = Colors.OrangeRed;
+                    }
+                    else if (maxC <= 5)
+                    {
+                        activity.WarningText = "Cold weather alert: dress warmly for this activity.";
+                        activity.WarningColor = Colors.DodgerBlue;
+                    }
+                    else
+                    {
+                        activity.WarningText = "Good weather conditions expected.";
+                        activity.WarningColor = Colors.SeaGreen;
+                    }
+                }
+                else
+                {
+                    activity.ForecastIcon = "cloudy.png";
+                    activity.ForecastSummary = "Forecast is available for the next 7 days only.";
+                    activity.WarningText = "";
+                }
+            }
+        }
+
+        private List<WeatherActivity> GetDefaultActivities()
+        {
+            return new List<WeatherActivity>
+            {
+                new()
+                {
+                    Title = "Phoenix Park Run",
+                    CityName = "Dublin",
+                    Date = DateTime.Today.AddDays(1),
+                    Category = "Sport",
+                    Notes = "5 km morning run along Chesterfield Avenue."
+                },
+                new()
+                {
+                    Title = "Coastal Walk",
+                    CityName = "Galway",
+                    Date = DateTime.Today.AddDays(2),
+                    Category = "Outdoor",
+                    Notes = "Salthill Promenade walk."
+                }
             };
         }
 

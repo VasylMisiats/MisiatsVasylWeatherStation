@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MisiatsVasylWeatherStation"
+             x:Class="MisiatsVasylWeatherStation.ActivityEditPage"
+             x:DataType="local:WeatherViewModel"
+             Title="Edit Activity">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14" MaximumWidthRequest="600">
+
+            <Label x:Name="HeaderLabel"
+                   Text="New Activity"
+                   FontSize="22"
+                   FontAttributes="Bold" />
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Activity Title" FontAttributes="Bold" />
+                <Entry x:Name="TitleEntry"
+                       Placeholder="e.g. Morning Run, Beach Walk, Museum Visit" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Location" FontAttributes="Bold" />
+                <Picker x:Name="CityPicker"
+                        Title="Select a city"
+                        ItemsSource="{Binding Locations}"
+                        ItemDisplayBinding="{Binding Name}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Date" FontAttributes="Bold" />
+                <DatePicker x:Name="ActivityDatePicker" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Category" FontAttributes="Bold" />
+                <Picker x:Name="CategoryPicker"
+                        Title="Select category"
+                        ItemsSource="{Binding ActivityCategories}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="4">
+                <Label Text="Notes (optional)" FontAttributes="Bold" />
+                <Editor x:Name="NotesEditor"
+                        Placeholder="Add any reminders or gear to bring..."
+                        HeightRequest="100" />
+            </VerticalStackLayout>
+
+            <Button Text="Save Activity"
+                    Clicked="SaveButton_Clicked" />
+
+            <Button x:Name="DeleteButton"
+                    Text="Delete Activity"
+                    BackgroundColor="Firebrick"
+                    TextColor="White"
+                    IsVisible="False"
+                    Clicked="DeleteButton_Clicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

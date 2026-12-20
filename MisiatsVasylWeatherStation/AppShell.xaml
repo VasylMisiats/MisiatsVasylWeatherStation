@@ -16,6 +16,10 @@
             ContentTemplate="{DataTemplate local:ComparePage}"
             Route="ComparePage" />
         <ShellContent
+            Title="Activities"
+            ContentTemplate="{DataTemplate local:ActivitiesPage}"
+            Route="ActivitiesPage" />
+        <ShellContent
             Title="Settings"
             ContentTemplate="{DataTemplate local:SettingsPage}"
             Route="SettingsPage" />
