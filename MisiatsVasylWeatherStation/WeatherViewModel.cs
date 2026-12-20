@@ -10,9 +10,9 @@ namespace MisiatsVasylWeatherStation
     {
         private ObservableCollection<LocationItem> _locations = new();
         private ObservableCollection<DailyForecastItem> _dailyForecasts = new();
-        
 
         private LocationItem? _selectedLocation;
+        private LocationItem? _defaultLocation;
         private bool _isLoading = false;
         private string _errorMessage = "";
         private string _currentTempDisplay = "--";
@@ -24,6 +24,8 @@ namespace MisiatsVasylWeatherStation
         private string _lastUpdatedDisplay = "";
 
         private Dictionary<string, WeatherApiResponse> _forecastCache = new();
+
+        public List<string> WindUnits { get; } = new() { "km/h", "mph", "m/s" };
 
         public ObservableCollection<LocationItem> Locations
         {
@@ -37,8 +39,6 @@ namespace MisiatsVasylWeatherStation
             set { _dailyForecasts = value; OnPropertyChanged(); }
         }
 
-      
-
         public LocationItem? SelectedLocation
         {
             get => _selectedLocation;
@@ -50,6 +50,20 @@ namespace MisiatsVasylWeatherStation
                     Preferences.Default.Set("LastSelectedCity", value.Name);
                     OnPropertyChanged();
                     _ = DownloadWeatherForSelectedAsync(false);
+                }
+            }
+        }
+
+        public LocationItem? DefaultLocation
+        {
+            get => _defaultLocation;
+            set
+            {
+                if (_defaultLocation != value && value != null)
+                {
+                    _defaultLocation = value;
+                    Preferences.Default.Set("DefaultCity", value.Name);
+                    OnPropertyChanged();
                 }
             }
         }
@@ -150,6 +164,9 @@ namespace MisiatsVasylWeatherStation
         {
             if (IsLoaded) return;
 
+            if (Application.Current != null)
+                Application.Current.UserAppTheme = IsDarkMode ? AppTheme.Dark : AppTheme.Light;
+
             try
             {
                 string path = Path.Combine(FileSystem.Current.AppDataDirectory, "locations.json");
@@ -178,8 +195,11 @@ namespace MisiatsVasylWeatherStation
 
             Locations = new ObservableCollection<LocationItem>(_allLocations);
 
-            string lastCity = Preferences.Default.Get("LastSelectedCity", "Dublin");
-            SelectedLocation = Locations.FirstOrDefault(l => l.Name == lastCity) ?? Locations.FirstOrDefault();
+            string defaultCity = Preferences.Default.Get("DefaultCity", "Dublin");
+            _defaultLocation = Locations.FirstOrDefault(l => l.Name == defaultCity) ?? Locations.FirstOrDefault();
+            OnPropertyChanged(nameof(DefaultLocation));
+
+            SelectedLocation = _defaultLocation;
 
             IsLoaded = true;
         }
@@ -195,7 +215,7 @@ namespace MisiatsVasylWeatherStation
             {
                 string cityName = SelectedLocation.Name;
 
-                // Проверяем кэш (если прошло меньше 30 минут и не принудительное обновление)
+                // Use cached forecast if retrieved less than 30 minutes ago
                 if (!forceRefresh && _forecastCache.TryGetValue(cityName, out var cached))
                 {
                     if ((DateTime.Now - cached.RetrievedAt).TotalMinutes < 30)
@@ -227,7 +247,7 @@ namespace MisiatsVasylWeatherStation
                 }
                 else
                 {
-                    // Если ошибка сети, пробуем взять из кэша
+                    // Fallback to cached data on network error
                     if (_forecastCache.TryGetValue(cityName, out var fallback))
                     {
                         ApplyData(fallback);
@@ -303,6 +323,24 @@ namespace MisiatsVasylWeatherStation
             {
                 ApplyData(cached);
             }
+        }
+
+        public async Task ClearCacheAsync()
+        {
+            _forecastCache.Clear();
+            string path = Path.Combine(FileSystem.Current.AppDataDirectory, "weather_cache.json");
+            if (File.Exists(path))
+                File.Delete(path);
+
+            await DownloadWeatherForSelectedAsync(true);
+        }
+
+        public void ResetSettings()
+        {
+            UseFahrenheit = false;
+            WindUnit = "km/h";
+            IsDarkMode = false;
+            DefaultLocation = Locations.FirstOrDefault(l => l.Name == "Dublin") ?? Locations.FirstOrDefault();
         }
 
         public string FormatTemp(double celsius)

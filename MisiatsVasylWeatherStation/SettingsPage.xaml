@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MisiatsVasylWeatherStation"
+             x:Class="MisiatsVasylWeatherStation.SettingsPage"
+             x:DataType="local:WeatherViewModel"
+             Title="Settings">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16" MaximumWidthRequest="600">
+
+            <Label Text="Application Settings"
+                   FontSize="22"
+                   FontAttributes="Bold" />
+
+            <!-- Temperature Unit -->
+            <Border Padding="15"
+                    Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                    StrokeShape="RoundRectangle 10">
+                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                    <VerticalStackLayout Grid.Column="0">
+                        <Label Text="Use Fahrenheit (°F)"
+                               FontSize="16"
+                               FontAttributes="Bold" />
+                        <Label Text="Switch between Celsius and Fahrenheit"
+                               FontSize="12"
+                               TextColor="Gray" />
+                    </VerticalStackLayout>
+                    <Switch Grid.Column="1"
+                            IsToggled="{Binding UseFahrenheit}"
+                            VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Wind Speed Unit -->
+            <Border Padding="15"
+                    Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Wind Speed Unit"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+                    <Picker Title="Select wind unit"
+                            ItemsSource="{Binding WindUnits}"
+                            SelectedItem="{Binding WindUnit}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Dark Mode -->
+            <Border Padding="15"
+                    Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                    StrokeShape="RoundRectangle 10">
+                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                    <VerticalStackLayout Grid.Column="0">
+                        <Label Text="Dark Mode"
+                               FontSize="16"
+                               FontAttributes="Bold" />
+                        <Label Text="Toggle light and dark theme"
+                               FontSize="12"
+                               TextColor="Gray" />
+                    </VerticalStackLayout>
+                    <Switch Grid.Column="1"
+                            IsToggled="{Binding IsDarkMode}"
+                            VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Default Startup City -->
+            <Border Padding="15"
+                    Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Default Startup City"
+                           FontSize="16"
+                           FontAttributes="Bold" />
+                    <Picker Title="Choose default city"
+                            ItemsSource="{Binding Locations}"
+                            ItemDisplayBinding="{Binding Name}"
+                            SelectedItem="{Binding DefaultLocation}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Actions -->
+            <Button Text="Clear Weather Cache"
+                    Clicked="ClearCache_Clicked" />
+
+            <Button Text="Reset Settings to Default"
+                    Clicked="ResetSettings_Clicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
