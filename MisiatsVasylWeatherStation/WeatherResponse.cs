@@ -2,16 +2,18 @@
 
 namespace MisiatsVasylWeatherStation
 {
-    // Главный объект ответа от Open-Meteo API
+    // Main container that matches the JSON returned by the Open-Meteo API
     public class WeatherApiResponse
     {
-        public CurrentWeather current { get; set; }
-        public DailyUnits daily { get; set; }
+        // Nullable so the app won't crash if the API leaves a section out
+        public CurrentWeather? current { get; set; }
+        public DailyUnits? daily { get; set; }
 
-        // Время сохранения прогноза для кэширования
+        // Added by the app (not from the API) to track when we cached this forecast
         public DateTime RetrievedAt { get; set; }
     }
 
+    // Current weather fields — property names match Open-Meteo JSON keys exactly
     public class CurrentWeather
     {
         public double temperature_2m { get; set; }
@@ -22,6 +24,7 @@ namespace MisiatsVasylWeatherStation
         public double wind_speed_10m { get; set; }
     }
 
+    // 7-day forecast arrays returned by Open-Meteo (initialized to avoid null errors)
     public class DailyUnits
     {
         public List<string> time { get; set; } = new List<string>();
@@ -31,14 +34,15 @@ namespace MisiatsVasylWeatherStation
         public List<int> precipitation_probability_max { get; set; } = new List<int>();
     }
 
-    // Один день прогноза для отображения в CollectionView
+    // Represents one row in the 7-day forecast CollectionView
     public class DailyForecastItem
     {
-        public string DateText { get; set; }
+        public string DateText { get; set; } = "";
         public int WeatherCode { get; set; }
-        public string TempDisplay { get; set; }
+        public string TempDisplay { get; set; } = "";
         public int RainProbability { get; set; }
 
+        // Computed properties for the UI — ignored during JSON serialization
         [JsonIgnore]
         public string ConditionText => GetDescription(WeatherCode);
 
@@ -48,7 +52,8 @@ namespace MisiatsVasylWeatherStation
         [JsonIgnore]
         public string RainDisplay => $"Rain chance: {RainProbability}%";
 
-        // Перевод числового кода Open-Meteo в текст погоды
+        // Converts Open-Meteo WMO weather codes into human-readable text
+        // Static so it can be reused from ViewModel, ComparePage, and ActivitiesPage
         public static string GetDescription(int code)
         {
             switch (code)
@@ -83,11 +88,12 @@ namespace MisiatsVasylWeatherStation
                 case 99:
                     return "Thunderstorm";
                 default:
+                    // Fallback in case the API returns an unexpected code
                     return "Cloudy";
             }
         }
 
-        // Выбор картинки из Resources/Images по коду погоды
+        // Picks the matching icon file from Resources/Images based on the weather code
         public static string GetImageFile(int code)
         {
             switch (code)

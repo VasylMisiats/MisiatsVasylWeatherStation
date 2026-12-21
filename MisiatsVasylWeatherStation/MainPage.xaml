@@ -6,97 +6,152 @@
              x:DataType="local:WeatherViewModel"
              Title="Weather Station">
 
+    <!-- ScrollView ensures all content is reachable on smaller phone screens -->
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="15">
+        <!-- MaximumWidthRequest keeps the layout centered and readable on wide Windows desktops -->
+        <VerticalStackLayout Padding="20" Spacing="15" MaximumWidthRequest="700">
 
-            <!--Select City -->
-            <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-                <Label Text="Select City:" VerticalOptions="Center" FontAttributes="Bold"/>
-                <Picker x:Name="CityPicker"
+            <!-- City selector bar: Auto for label/button, * so Picker fills the remaining space -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                <Label Grid.Column="0"
+                       Text="City:"
+                       VerticalOptions="Center"
+                       FontAttributes="Bold" />
+                <Picker Grid.Column="1"
+                        x:Name="CityPicker"
+                        Title="Select City"
                         ItemsSource="{Binding Locations}"
                         ItemDisplayBinding="{Binding DisplayName}"
                         SelectedItem="{Binding SelectedLocation}"
-                        WidthRequest="200"/>
-                <Button Text="Fav" Clicked="FavButton_Clicked"/>
-            </HorizontalStackLayout>
+                        SelectedIndexChanged="CityPicker_SelectedIndexChanged" />
+                <Button Grid.Column="2"
+                        Text=" Fav"
+                        Clicked="FavButton_Clicked" />
+            </Grid>
 
-            <!-- Recently Viewed Cities -->
+            <!-- Horizontal quick-switch bar for recently viewed cities (hidden if empty) -->
             <VerticalStackLayout IsVisible="{Binding HasRecentCities}" Spacing="6">
                 <Label Text="Recently Viewed"
-           FontSize="13"
-           FontAttributes="Bold"
-           TextColor="Gray" />
+                       FontSize="13"
+                       FontAttributes="Bold"
+                       TextColor="Gray" />
                 <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                     <HorizontalStackLayout Spacing="8"
-                               BindableLayout.ItemsSource="{Binding RecentCities}">
+                                           BindableLayout.ItemsSource="{Binding RecentCities}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
+                                <!-- "." binds directly to the string item itself -->
                                 <Button Text="{Binding .}"
-                            CommandParameter="{Binding .}"
-                            Clicked="RecentCity_Clicked"
-                            Padding="12,6"
-                            FontSize="13"
-                            HeightRequest="36" />
+                                        CommandParameter="{Binding .}"
+                                        Clicked="RecentCity_Clicked"
+                                        Padding="12,6"
+                                        FontSize="13"
+                                        HeightRequest="36" />
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </HorizontalStackLayout>
                 </ScrollView>
             </VerticalStackLayout>
 
+            <!-- Custom city image picker and preview (hidden until an image is chosen) -->
+            <Button Text="Choose Custom City Image"
+                    Clicked="PickImageButton_Clicked"
+                    HorizontalOptions="Center" />
 
-            <!-- Button to choose a custom city image (FilePicker) -->
-            <Button Text="Choose Custom City Image" Clicked="PickImageButton_Clicked" HorizontalOptions="Center"/>
+            <Image x:Name="CityImageDisplay"
+                   HeightRequest="140"
+                   WidthRequest="240"
+                   Aspect="AspectFill"
+                   IsVisible="False"
+                   HorizontalOptions="Center" />
 
-            <!-- Custom City Image (if selected) -->
-            <Image x:Name="CityImageDisplay" HeightRequest="120" WidthRequest="200" Aspect="AspectFill" HorizontalOptions="Center"/>
+            <!-- Loading spinner and offline/API error feedback -->
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               HorizontalOptions="Center" />
+            <Label Text="{Binding ErrorMessage}"
+                   TextColor="OrangeRed"
+                   HorizontalTextAlignment="Center" />
 
-            <!-- Indicator for loading and errors -->
-            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" HorizontalOptions="Center"/>
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" HorizontalOptions="Center"/>
-
-            <!-- Card for current weather -->
-            <Border Stroke="Gray" StrokeThickness="1" Padding="15" StrokeShape="RoundRectangle 10" x:Name="CurrentWeatherCard">
+            <!-- Current weather card (named so code-behind can animate it on update) -->
+            <!-- Uses numeric FontSize values instead of obsolete NamedSize options -->
+            <Border Stroke="{AppThemeBinding Light=#CCCCCC, Dark=#444444}"
+                    StrokeThickness="1"
+                    Padding="18"
+                    StrokeShape="RoundRectangle 12"
+                    x:Name="CurrentWeatherCard">
                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-                    <Label Text="{Binding SelectedLocation.Name}" FontSize="Large" FontAttributes="Bold" HorizontalOptions="Center"/>
-                    <Image Source="{Binding ConditionIcon}" HeightRequest="60" WidthRequest="60" HorizontalOptions="Center"/>
-                    <Label Text="{Binding CurrentTempDisplay}" FontSize="Header" FontAttributes="Bold" HorizontalOptions="Center"/>
-                    <Label Text="{Binding ConditionDisplay}" FontSize="Medium" HorizontalOptions="Center"/>
-                    <Label Text="{Binding FeelsLikeDisplay}" HorizontalOptions="Center"/>
-                    <Label Text="{Binding WindDisplay}" HorizontalOptions="Center"/>
-                    <Label Text="{Binding HumidityDisplay}" HorizontalOptions="Center"/>
-                    <Label Text="{Binding LastUpdatedDisplay}" FontSize="Micro" TextColor="Gray" HorizontalOptions="Center"/>
+                    <Label Text="{Binding SelectedLocation.Name}"
+                           FontSize="24"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+                    <Image Source="{Binding ConditionIcon}"
+                           HeightRequest="64"
+                           WidthRequest="64"
+                           HorizontalOptions="Center" />
+                    <Label Text="{Binding CurrentTempDisplay}"
+                           FontSize="36"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+                    <Label Text="{Binding ConditionDisplay}"
+                           FontSize="18"
+                           HorizontalOptions="Center" />
+                    <Label Text="{Binding FeelsLikeDisplay}"
+                           FontSize="14"
+                           HorizontalOptions="Center" />
+                    <Label Text="{Binding WindDisplay}"
+                           FontSize="14"
+                           HorizontalOptions="Center" />
+                    <Label Text="{Binding HumidityDisplay}"
+                           FontSize="14"
+                           HorizontalOptions="Center" />
+                    <Label Text="{Binding LastUpdatedDisplay}"
+                           FontSize="12"
+                           TextColor="Gray"
+                           HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </Border>
 
-            <Button Text="Refresh Forecast" Clicked="RefreshButton_Clicked" HorizontalOptions="Center"/>
+            <!-- Manual refresh button to bypass cache -->
+            <Button Text="Refresh Forecast"
+                    Clicked="RefreshButton_Clicked"
+                    HorizontalOptions="Center" />
 
-            <!-- 7-Day Forecast -->
-            <Label Text="7-Day Forecast" FontSize="Medium" FontAttributes="Bold"/>
+            <!-- 7-day forecast list bound to DailyForecasts -->
+            <Label Text="7-Day Forecast"
+                   FontSize="18"
+                   FontAttributes="Bold" />
             <CollectionView ItemsSource="{Binding DailyForecasts}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="local:DailyForecastItem">
                         <Grid Padding="8" ColumnDefinitions="*, Auto, Auto" ColumnSpacing="10">
-                            <Label Text="{Binding DateText}" VerticalOptions="Center"/>
-                            <Image Grid.Column="1" Source="{Binding WeatherImage}" HeightRequest="30" WidthRequest="30" VerticalOptions="Center"/>
+                            <Label Text="{Binding DateText}" VerticalOptions="Center" />
+                            <Image Grid.Column="1"
+                                   Source="{Binding WeatherImage}"
+                                   HeightRequest="30"
+                                   WidthRequest="30"
+                                   VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="2" VerticalOptions="Center">
-                                <Label Text="{Binding TempDisplay}" FontAttributes="Bold"/>
-                                <Label Text="{Binding RainDisplay}" FontSize="Micro" TextColor="Gray"/>
+                                <Label Text="{Binding TempDisplay}" FontAttributes="Bold" />
+                                <Label Text="{Binding RainDisplay}" FontSize="12" TextColor="Gray" />
                             </VerticalStackLayout>
                         </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <!-- Link to Open Meteo (Licence CC-BY 4.0) -->
+            <!-- Required Open-Meteo credit with clickable link (CC-BY 4.0 license) -->
             <Label HorizontalOptions="Center" Margin="0,10,0,0">
                 <Label.FormattedText>
                     <FormattedString>
-                        <Span Text="Weather data by "/>
-                        <Span Text="Open-Meteo.com" TextColor="Blue" TextDecorations="Underline"/>
+                        <Span Text="Weather data by " />
+                        <Span Text="Open-Meteo.com"
+                              TextColor="{AppThemeBinding Light=#1A5FB4, Dark=#78AEFF}"
+                              TextDecorations="Underline" />
                     </FormattedString>
                 </Label.FormattedText>
                 <Label.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OpenOpenMeteo_Tapped"/>
+                    <TapGestureRecognizer Tapped="OpenOpenMeteo_Tapped" />
                 </Label.GestureRecognizers>
             </Label>
 
