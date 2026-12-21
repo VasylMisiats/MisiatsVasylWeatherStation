@@ -20,6 +20,30 @@
                 <Button Text="Fav" Clicked="FavButton_Clicked"/>
             </HorizontalStackLayout>
 
+            <!-- Recently Viewed Cities -->
+            <VerticalStackLayout IsVisible="{Binding HasRecentCities}" Spacing="6">
+                <Label Text="Recently Viewed"
+           FontSize="13"
+           FontAttributes="Bold"
+           TextColor="Gray" />
+                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout Spacing="8"
+                               BindableLayout.ItemsSource="{Binding RecentCities}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Text="{Binding .}"
+                            CommandParameter="{Binding .}"
+                            Clicked="RecentCity_Clicked"
+                            Padding="12,6"
+                            FontSize="13"
+                            HeightRequest="36" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
+            </VerticalStackLayout>
+
+
             <!-- Button to choose a custom city image (FilePicker) -->
             <Button Text="Choose Custom City Image" Clicked="PickImageButton_Clicked" HorizontalOptions="Center"/>
 
@@ -31,7 +55,7 @@
             <Label Text="{Binding ErrorMessage}" TextColor="Red" HorizontalOptions="Center"/>
 
             <!-- Card for current weather -->
-            <Border Stroke="Gray" StrokeThickness="1" Padding="15" StrokeShape="RoundRectangle 10">
+            <Border Stroke="Gray" StrokeThickness="1" Padding="15" StrokeShape="RoundRectangle 10" x:Name="CurrentWeatherCard">
                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
                     <Label Text="{Binding SelectedLocation.Name}" FontSize="Large" FontAttributes="Bold" HorizontalOptions="Center"/>
                     <Image Source="{Binding ConditionIcon}" HeightRequest="60" WidthRequest="60" HorizontalOptions="Center"/>

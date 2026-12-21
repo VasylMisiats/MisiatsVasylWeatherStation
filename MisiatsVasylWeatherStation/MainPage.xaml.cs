@@ -1,5 +1,4 @@
 ﻿
-
 namespace MisiatsVasylWeatherStation
 {
     public partial class MainPage : ContentPage
@@ -12,6 +11,30 @@ namespace MisiatsVasylWeatherStation
             _viewModel = App.MainViewModel;
             BindingContext = _viewModel;
         }
+
+            private async void RecentCity_Clicked(object sender, EventArgs e)
+        {
+            if (sender is Button btn && btn.CommandParameter is string cityName)
+            {
+                _viewModel.SelectCityByName(cityName);
+                await AnimateWeatherCardAsync();
+            }
+        }
+
+        private async Task AnimateWeatherCardAsync()
+        {
+            if (CurrentWeatherCard == null) return;
+
+            CurrentWeatherCard.Opacity = 0.4;
+            CurrentWeatherCard.Scale = 0.97;
+
+            await Task.WhenAll(
+                CurrentWeatherCard.FadeToAsync(1.0, 220, Easing.CubicOut),
+                CurrentWeatherCard.ScaleToAsync(1.0, 220, Easing.CubicOut)
+            );
+        }
+
+        
 
         protected override async void OnAppearing()
         {

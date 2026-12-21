@@ -48,6 +48,7 @@ namespace MisiatsVasylWeatherStation
                 {
                     _selectedLocation = value;
                     Preferences.Default.Set("LastSelectedCity", value.Name);
+                    AddToRecentCities(value.Name);
                     OnPropertyChanged();
                     _ = DownloadWeatherForSelectedAsync(false);
                 }
@@ -78,6 +79,21 @@ namespace MisiatsVasylWeatherStation
                 RefreshFormattedValues();
             }
         }
+
+        private ObservableCollection<string> _recentCities = new();
+
+        public ObservableCollection<string> RecentCities
+        {
+            get => _recentCities;
+            set
+            {
+                _recentCities = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasRecentCities));
+            }
+        }
+
+        public bool HasRecentCities => RecentCities.Count > 0;
 
         private ObservableCollection<WeatherActivity> _activities = new();
 
@@ -209,6 +225,7 @@ namespace MisiatsVasylWeatherStation
             _defaultLocation = Locations.FirstOrDefault(l => l.Name == defaultCity) ?? Locations.FirstOrDefault();
             OnPropertyChanged(nameof(DefaultLocation));
 
+            LoadRecentCities();
             SelectedLocation = _defaultLocation;
 
             await LoadActivitiesAsync();
@@ -591,6 +608,41 @@ namespace MisiatsVasylWeatherStation
                     Notes = "Salthill Promenade walk."
                 }
             };
+        }
+
+        private void LoadRecentCities()
+        {
+            string saved = Preferences.Default.Get("RecentCities", "");
+            if (string.IsNullOrWhiteSpace(saved))
+            {
+                RecentCities = new ObservableCollection<string>();
+                return;
+            }
+
+            var items = saved.Split('|', StringSplitOptions.RemoveEmptyEntries);
+            RecentCities = new ObservableCollection<string>(items.Take(5));
+        }
+
+        private void AddToRecentCities(string cityName)
+        {
+            if (string.IsNullOrWhiteSpace(cityName)) return;
+
+            var list = RecentCities.Where(c => c != cityName).ToList();
+            list.Insert(0, cityName);
+            if (list.Count > 5)
+                list = list.Take(5).ToList();
+
+            RecentCities = new ObservableCollection<string>(list);
+            Preferences.Default.Set("RecentCities", string.Join("|", list));
+        }
+
+        public void SelectCityByName(string cityName)
+        {
+            var match = Locations.FirstOrDefault(l => l.Name == cityName);
+            if (match != null)
+            {
+                SelectedLocation = match;
+            }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
